@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Densidad: Sustrato vs Producto — Líneas</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f7fa; color: #222; padding: 16px; }
+h1 { font-size: 17px; font-weight: 700; color: #1F4E79; margin-bottom: 2px; }
+.subtitle { font-size: 12px; color: #999; margin-bottom: 20px; }
+.section-label { font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; font-weight: 700; }
+.filter-btn { padding: 5px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all 0.15s; display: inline-block; margin: 3px; }
+.filter-btn.on-p { background: #E6F1FB; color: #0C447C; border-color: #378ADD; font-weight: 600; }
+.filter-btn.on-s { background: #EAF3DE; color: #27500A; border-color: #639922; font-weight: 600; }
+.filter-btn.on-t { background: #FAEEDA; color: #633806; border-color: #BA7517; font-weight: 600; }
+.filter-btn.on-e { background: #FBEAF0; color: #4B1528; border-color: #D4537E; font-weight: 600; }
+.filter-btn.on-all { background: #1F4E79; color: #fff; border-color: #1F4E79; font-weight: 600; }
+.reac-btn { padding: 5px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all 0.15s; display: inline-block; margin: 3px; }
+.reac-btn.active { font-weight: 600; }
+.insight-box { background: #fff; border-radius: 10px; padding: 14px 16px; border-left: 4px solid #1F4E79; box-shadow: 0 1px 4px rgba(0,0,0,0.06); font-size: 13px; color: #444; line-height: 1.6; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<h1>Densidad: Sustrato → Producto</h1>
+<p class="subtitle">Eje X: sustrato · Eje Y: densidad · Cada punto = un producto</p>
+
+<div style="margin-bottom:14px;"><div class="section-label">Tipo de alcohol</div><div id="tipoFiltros"></div></div>
+<div style="margin-bottom:14px;"><div class="section-label">Tipo de reacción</div><div id="reacFiltros"></div></div>
+
+<div style="background:#fff; border-radius:12px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
+  <div style="position:relative; width:100%; height:420px;">
+    <canvas id="mainChart"></canvas>
+  </div>
+</div>
+
+<div class="insight-box" id="insightBox">Cargando...</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DATA = [
+  {sustrato:'Etanol',tipo:'p',reaccion:'SN2',producto:'Bromoetano',dens_s:0.789,dens_p:1.46},
+  {sustrato:'Etanol',tipo:'p',reaccion:'Oxidación',producto:'Etanal',dens_s:0.789,dens_p:0.78},
+  {sustrato:'Etanol',tipo:'p',reaccion:'Oxidación',producto:'Ácido acético',dens_s:0.789,dens_p:1.044},
+  {sustrato:'Etanol',tipo:'p',reaccion:'Eliminación',producto:'Eteno',dens_s:0.789,dens_p:0.001},
+  {sustrato:'Etanol',tipo:'p',reaccion:'Esterificación',producto:'Acetato de etilo',dens_s:0.789,dens_p:0.902},
+  {sustrato:'1-propanol',tipo:'p',reaccion:'SN2',producto:'1-bromopropano',dens_s:0.8053,dens_p:1.353},
+  {sustrato:'1-propanol',tipo:'p',reaccion:'SN1',producto:'1-cloropropano',dens_s:0.8053,dens_p:0.889},
+  {sustrato:'1-propanol',tipo:'p',reaccion:'Eliminación',producto:'Propeno',dens_s:0.8053,dens_p:0.5},
+  {sustrato:'1-propanol',tipo:'p',reaccion:'Esterificación',producto:'Acetato de propilo',dens_s:0.8053,dens_p:0.836},
+  {sustrato:'Glicol etileno',tipo:'p',reaccion:'SN2',producto:'1,2-dibromoetano',dens_s:1.113,dens_p:2.2},
+  {sustrato:'Glicol etileno',tipo:'p',reaccion:'Eliminación',producto:'Etileno',dens_s:1.113,dens_p:0.001},
+  {sustrato:'Glicol etileno',tipo:'p',reaccion:'Oxidación',producto:'Ácido oxálico',dens_s:1.113,dens_p:1.9},
+  {sustrato:'Glicol etileno',tipo:'p',reaccion:'Esterificación',producto:'Diacetato etilenglicol',dens_s:1.113,dens_p:1.104},
+  {sustrato:'1-pentanol',tipo:'p',reaccion:'Oxidación',producto:'Pentanal',dens_s:0.8146,dens_p:0.81},
+  {sustrato:'1-pentanol',tipo:'p',reaccion:'Aminación',producto:'1-pentilpiperidina',dens_s:0.8146,dens_p:0.8419},
+  {sustrato:'Alc. bencilico',tipo:'p',reaccion:'Oxidación',producto:'Benzaldehído',dens_s:1.0419,dens_p:1.04},
+  {sustrato:'Alc. bencilico',tipo:'p',reaccion:'Sustitución',producto:'Metanosulfonato bencilo',dens_s:1.0419,dens_p:1.258},
+  {sustrato:'Alc. bencilico',tipo:'p',reaccion:'Eterificación',producto:'Bencil metil éter',dens_s:1.0419,dens_p:0.957},
+  {sustrato:'(R)-1-feniletanol',tipo:'s',reaccion:'SN1',producto:'1-bromo-1-feniletano',dens_s:1.014,dens_p:1.356},
+  {sustrato:'(R)-1-feniletanol',tipo:'s',reaccion:'Oxidación',producto:'Acetofenona',dens_s:1.014,dens_p:1.033},
+  {sustrato:'(R)-1-feniletanol',tipo:'s',reaccion:'Eliminación',producto:'Estireno',dens_s:1.014,dens_p:0.906},
+  {sustrato:'(R)-1-feniletanol',tipo:'s',reaccion:'Esterificación',producto:'Acetato 1-feniletilo',dens_s:1.014,dens_p:1.026},
+  {sustrato:'(R)-1-feniletanol',tipo:'s',reaccion:'SN2',producto:'(S)-1-bromo-1-feniletano',dens_s:1.014,dens_p:1.356},
+  {sustrato:'Mentol',tipo:'s',reaccion:'Sustitución',producto:'Bromuro de mentilo',dens_s:0.89,dens_p:1.7},
+  {sustrato:'Mentol',tipo:'s',reaccion:'Oxidación',producto:'Mentona',dens_s:0.89,dens_p:0.905},
+  {sustrato:'Mentol',tipo:'s',reaccion:'Esterificación',producto:'Acetato de mentilo',dens_s:0.89,dens_p:0.927},
+  {sustrato:'tert-Butanol',tipo:'t',reaccion:'SN1',producto:'tert-butil bromuro',dens_s:0.8,dens_p:1.212},
+  {sustrato:'tert-Butanol',tipo:'t',reaccion:'SN1',producto:'tert-butil cloruro',dens_s:0.8,dens_p:0.818},
+  {sustrato:'tert-Butanol',tipo:'t',reaccion:'Esterificación',producto:'Acetato tert-butilo',dens_s:0.8,dens_p:0.859},
+  {sustrato:'2-metil-2-butanol',tipo:'t',reaccion:'Eliminación',producto:'2-metil-2-buteno',dens_s:0.81,dens_p:0.66},
+  {sustrato:'2-metil-2-butanol',tipo:'t',reaccion:'Sustitución',producto:'2-bromo-2-metilbutano',dens_s:0.81,dens_p:1.2},
+  {sustrato:'2-metil-2-butanol',tipo:'t',reaccion:'Oxidación',producto:'Ác. acético + acetona',dens_s:0.81,dens_p:1.8345},
+  {sustrato:'2-metil-2-butanol',tipo:'t',reaccion:'Esterificación',producto:'Acetato 2-metil-2-butilo',dens_s:0.81,dens_p:0.872},
+  {sustrato:'Catecol',tipo:'e',reaccion:'Oxidación',producto:'o-benzoquinona',dens_s:1.344,dens_p:1.256},
+  {sustrato:'Catecol',tipo:'e',reaccion:'Esterificación',producto:'Diacetato de catecol',dens_s:1.344,dens_p:1.179},
+  {sustrato:'Catecol',tipo:'e',reaccion:'SN2',producto:'1,2-Dibromobenceno',dens_s:1.344,dens_p:1.956},
+];
+
+const TIPO_COLORS = {p:'#378ADD',s:'#639922',t:'#BA7517',e:'#D4537E'};
+const TIPO_NAMES  = {p:'Primario',s:'Secundario',t:'Terciario',e:'Especial'};
+const REAC_COLORS = {'SN1':'#D85A30','SN2':'#1F4E79','Oxidación':'#BA7517','Eliminación':'#AA44CC','Esterificación':'#1D9E75','Sustitución':'#D4537E','Eterificación':'#534AB7','Aminación':'#888780'};
+
+let selTipos = new Set(['p','s','t','e']);
+let selReacs = new Set([...new Set(DATA.map(d=>d.reaccion))]);
+let chart;
+
+function buildTipoFiltros(){
+  const c=document.getElementById('tipoFiltros'); c.innerHTML='';
+  [['all','Todos','on-all'],['p','Primario','on-p'],['s','Secundario','on-s'],['t','Terciario','on-t'],['e','Especial','on-e']].forEach(([key,label,cls])=>{
+    const btn=document.createElement('span');
+    const isOn=key==='all'?selTipos.size===4:selTipos.has(key);
+    btn.className='filter-btn '+(isOn?cls:'');
+    btn.textContent=label;
+    btn.onclick=()=>{
+      if(key==='all') selTipos=new Set(['p','s','t','e']);
+      else { if(selTipos.has(key)) selTipos.delete(key); else selTipos.add(key); }
+      buildTipoFiltros(); updateChart();
+    };
+    c.appendChild(btn);
+  });
+}
+
+function buildReacFiltros(){
+  const c=document.getElementById('reacFiltros'); c.innerHTML='';
+  const reacs=[...new Set(DATA.map(d=>d.reaccion))];
+  const allBtn=document.createElement('span');
+  allBtn.className='reac-btn'+(selReacs.size===reacs.length?' active':'');
+  allBtn.textContent='Todas';
+  allBtn.style.background=selReacs.size===reacs.length?'#1F4E79':'#fff';
+  allBtn.style.color=selReacs.size===reacs.length?'#fff':'#666';
+  allBtn.style.borderColor=selReacs.size===reacs.length?'#1F4E79':'#ddd';
+  allBtn.onclick=()=>{ selReacs=new Set(reacs); buildReacFiltros(); updateChart(); };
+  c.appendChild(allBtn);
+  reacs.forEach(r=>{
+    const btn=document.createElement('span');
+    const on=selReacs.has(r);
+    btn.className='reac-btn'+(on?' active':'');
+    btn.textContent=r;
+    btn.style.background=on?(REAC_COLORS[r]||'#1F4E79'):'#fff';
+    btn.style.color=on?'#fff':'#666';
+    btn.style.borderColor=on?(REAC_COLORS[r]||'#1F4E79'):'#ddd';
+    btn.onclick=()=>{ if(selReacs.has(r)) selReacs.delete(r); else selReacs.add(r); buildReacFiltros(); updateChart(); };
+    c.appendChild(btn);
+  });
+}
+
+function getFiltered(){
+  return DATA.filter(d=>selTipos.has(d.tipo)&&selReacs.has(d.reaccion));
+}
+
+function updateChart(){
+  const filtered = getFiltered();
+
+  // Sustratos únicos como etiquetas del eje X
+  const sustratos = [...new Set(DATA.map(d => d.sustrato))];
+
+  // Un dataset por tipo de reacción, cada punto en la posición del sustrato
+  const reacciones = [...new Set(DATA.map(d => d.reaccion))].filter(r => selReacs.has(r));
+
+  const datasets = reacciones.map(reac => {
+    const data = sustratos.map(s => {
+      const match = filtered.find(d => d.sustrato === s && d.reaccion === reac);
+      return match ? match.dens_p : null;
+    });
+    return {
+      label: reac,
+      data,
+      borderColor: REAC_COLORS[reac] || '#888',
+      backgroundColor: REAC_COLORS[reac] || '#888',
+      borderWidth: 0,
+      pointRadius: 6,
+      pointHoverRadius: 9,
+      tension: 0,
+      spanGaps: false,
+      fill: false,
+      showLine: false,
+    };
+  });
+
+  if (chart) { chart.destroy(); }
+  const ctx2 = document.getElementById('mainChart').getContext('2d');
+  chart = new Chart(ctx2, {
+    type: 'line',
+    data: { labels: sustratos, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { font: { size: 11 }, boxWidth: 12, padding: 12 }
+        },
+        tooltip: {
+          callbacks: {
+            title: ctx => {
+              const s = ctx[0].label;
+              const r = ctx[0].dataset.label;
+              const match = filtered.find(d => d.sustrato === s && d.reaccion === r);
+              return match ? `${s} → ${match.producto}` : s;
+            },
+            label: ctx => {
+              const s = ctx.label;
+              const r = ctx.dataset.label;
+              const match = filtered.find(d => d.sustrato === s && d.reaccion === r);
+              if (!match) return '';
+              const delta = match.dens_p - match.dens_s;
+              return [
+                `Reacción: ${r}`,
+                `Densidad producto: ${ctx.parsed.y.toFixed(3)} g/cm³`,
+                `Densidad sustrato: ${match.dens_s.toFixed(3)} g/cm³`,
+                `Δ: ${delta > 0 ? '+' : ''}${delta.toFixed(3)} g/cm³`
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#555', font: { size: 11 }, maxRotation: 30 },
+          grid: { display: false },
+          title: { display: true, text: 'Sustrato', color: '#888', font: { size: 11 } }
+        },
+        y: {
+          title: { display: true, text: 'Densidad producto (g/cm³)', color: '#888', font: { size: 11 } },
+          ticks: { color: '#888' },
+          grid: { color: 'rgba(0,0,0,0.06)' }
+        }
+      }
+    }
+  });
+
+  updateInsight(filtered);
+}
+
+function updateInsight(filtered){
+  if(!filtered.length){ document.getElementById('insightBox').innerHTML='Sin datos.'; return; }
+  const maxUp   = filtered.reduce((a,b)=>(b.dens_p-b.dens_s)>(a.dens_p-a.dens_s)?b:a);
+  const maxDown = filtered.reduce((a,b)=>(b.dens_p-b.dens_s)<(a.dens_p-a.dens_s)?b:a);
+  document.getElementById('insightBox').innerHTML =
+    `<b style="color:#1D9E75">Mayor subida:</b> ${maxUp.sustrato} → ${maxUp.producto} (<b>${maxUp.reaccion}</b>): +${(maxUp.dens_p-maxUp.dens_s).toFixed(3)} g/cm³ &nbsp;|&nbsp;
+     <b style="color:#D85A30">Mayor bajada:</b> ${maxDown.sustrato} → ${maxDown.producto} (<b>${maxDown.reaccion}</b>): ${(maxDown.dens_p-maxDown.dens_s).toFixed(3)} g/cm³`;
+}
+
+buildTipoFiltros();
+buildReacFiltros();
+updateChart();
+</script>
+</body>
+</html>
